@@ -56,7 +56,7 @@ struct Solucao{
         	schedule.push_back(vector<int>());
         	schedule[n].resize(days, 0);
         	for (int d = 0; d < days; d++){
-        		schedule[n][d] = rand() % shifts ;
+        		schedule[n][d] = rand() % shifts ; //preenche aleatóriamente a escala
            }
         }
 
@@ -185,14 +185,96 @@ struct Solucao{
 	    problemas = h2+ h3+ h4;
 
 	    //SOMA DE TODOS OS CUSTOS
-
 	    vlr_fitness =  s1*PI + s2*LAMBDA + (h2+ h3+ h4)*THETA; 
         
 	}
 
 
+	void mutacao(double taxa){
+		for(int n = 0; n < inst->nurses; n++){
+			for(int d = 0; d < inst->days; d++){
+				double sorteio = (double)rand() / RAND_MAX; //normaliza o valor para 0-1 (1 = 100%)
 
+				if(sorteio < taxa){
+					schedule[n][d] = rand() % inst->shifts; //aplica a mutação aleatoriamente
+				}
+			}
+		}
+		fitness();
+	}
 
 };
+
+struct Populacao{ //classe população - ponteiro apontando para a instância e um vector para guardar a solução
+    vector<Solucao> individuos;
+    Instancia* inst;
+
+    Populacao(Instancia* inst, int tamanho){ //construtor da população
+        this->inst = inst;
+        for (int i=0; i < tamanho; i++){
+            individuos.push_back(Solucao(inst));
+        }
+    }
+
+    double melhor(){ //faz o cálculo do melhor valor das solucoes da população
+        double melhor = individuos[0].vlr_fitness;
+        double vlr_atual = 0;
+
+        for (int i=0; i<individuos.size(); i++){
+            vlr_atual = individuos[i].vlr_fitness;
+            if (vlr_atual < melhor){
+                melhor = vlr_atual;
+            }
+        }
+        return melhor;
+    }
+
+
+    double media(){ //faz o cálculo do valor médio das solucoes da população
+        double valor = 0;
+        double vlr_media = 0;
+
+        for (int i=0; i<individuos.size(); i++){
+            valor += individuos[i].vlr_fitness;
+        }
+        
+        vlr_media = valor / individuos.size();
+
+        return vlr_media;
+    }
+
+	int torneio(int k){ 
+		int melhor_idx = rand() % individuos.size();
+
+		for(int i = 1; i < k; i++){
+			int idx = rand() % individuos.size();
+
+			if(individuos[idx].vlr_fitness < individuos[melhor_idx].vlr_fitness){
+				melhor_idx = idx;
+			}
+		}
+		return melhor_idx;
+	}
+
+
+	Solucao cruzamento(int pai, int mae){
+		Solucao filho(inst);
+
+		int corte = inst->days / 2;//pega metade do mes pra cada ou 1 + rand() % (inst->days - 1); //sorteia de forma aleatória um dia para realizar o corte, garantindo que ao menos 1 coluna seja pega do pai ou mãe
+		
+		for(int n = 0; n < inst->nurses; n++){ //linha
+			for(int d = 0; d < inst->days; d++){ //coluna
+				if(d < corte) //daria pra definir um dia fixo ex: 15
+					filho.schedule[n][d] = individuos[pai].schedule[n][d];
+				else
+					filho.schedule[n][d] = individuos[mae].schedule[n][d];
+			}
+		}
+		filho.fitness();
+		return filho;
+	}
+
+};
+
 
 #endif
