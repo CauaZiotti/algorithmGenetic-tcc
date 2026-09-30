@@ -1,13 +1,13 @@
-//compilar -> g++ -std=c++11 main.cpp Crono.cpp -o teste.exe
+//compilar -> g++ -std=c++11 -O3 main.cpp Crono.cpp -o teste.exe
 //rodar -> .\teste.exe
 #include <iostream>
 #include "instancia.h"
 #include "solucao.h"
 #include "Crono.h"
 
-#define TAMANHO_POPULACAO 10
+#define TAMANHO_POPULACAO 400
 #define TAXA_MUTACAO 0.05
-#define NUM_GERACOES 10
+#define NUM_GERACOES 10 //não utilizado
 #define TEMPO_LIMITE 300 //em segundos
 
 int main(int argc, char** argv){
@@ -15,22 +15,47 @@ int main(int argc, char** argv){
     printf("seed usada: %u\n", seed);
     srand(seed);
 
-    string arquivo = "instancias/25.nsp";
+    string arquivo = (argc > 1) ? argv[1] : "instancias/494.nsp";
+
+    char config[32]; //nome da config pop + mut -> coluna nova
+    sprintf(config, "p%d_m%.3f", TAMANHO_POPULACAO, TAXA_MUTACAO); //ex 'p50_m0.001'
+
     Instancia inst;
     inst.ler(arquivo);
 
     Populacao pop(&inst, TAMANHO_POPULACAO);
 
+    Solucao melhor_atual = pop.individuos[pop.melhorIndice()]; //estou pegando o melhor indivíduo da pop atual para começar
+
     Crono crono;
     crono.resetAndRun();
 
     int geracao = 0;
+    int geracao_melhor = 0; //geração em que o melhor_atual foi encontrado
+
+    FILE* teste = fopen("convergencia.csv", "r");
+    bool arquivo_novo = (teste == NULL); //se não conseguiu abrir, o arquivo ainda não existe
+    if (teste != NULL){
+        fclose(teste);
+    }
+
+    FILE* conv = fopen("convergencia.csv", "a"); //curva de convergência (melhor a cada 100 gerações)
+    if (conv != NULL){
+        if (arquivo_novo){
+            fprintf(conv, "config;geracao;melhor\n"); //cabeçalho só na primeira vez
+        }
+        fprintf(conv, "%s;%d;%.2f\n", config, 0, melhor_atual.vlr_fitness); //ponto inicial
+    }
+
     while(crono.getTime() < TEMPO_LIMITE){
         Populacao nova_pop(&inst, 0);
 
+        //aplicando o elitismo -> melhor da pop vai ir direto pra prox
+        nova_pop.individuos.push_back(pop.individuos[pop.melhorIndice()]);
+
         while((int)nova_pop.individuos.size() < TAMANHO_POPULACAO){
             for (int i=0; i<pop.individuos.size(); i++){
-                printf("individuo %d - fitness: %f\n", i, pop.individuos[i].vlr_fitness);
+                //printf("individuo %d - fitness: %f\n", i, pop.individuos[i].vlr_fitness);
             }
             // printf("melhor: %f\n", pop.melhor());
             // printf("media: %f\n", pop.media());
@@ -47,16 +72,31 @@ int main(int argc, char** argv){
             //printf("fitness filho apos mutacao: %f\n", filho.vlr_fitness);
 
             nova_pop.individuos.push_back(filho);
+
         }
         pop = nova_pop; //sobrescreve a populacao old pela new
+
+        Solucao melhor_geracao = pop.individuos[pop.melhorIndice()]; //pega o melhor indíviduo da geração atual
+        if (melhor_geracao.vlr_fitness < melhor_atual.vlr_fitness){ //verifica se ele é melhor que o último melhor atual 
+            melhor_atual = melhor_geracao; //se for, vira o novo melhor_atual
+            geracao_melhor = geracao + 1; //+1 porque o geracao++ vem logo depois
+        }
+
         geracao++; //só para fins de debug
-   
-        printf("geracao %d - melhor: %f - media: %f\n", geracao, pop.melhor(), pop.media());
+         
+        if (geracao % 100 == 0){ 
+            printf("%d, %f, %f\n", geracao, melhor_atual.vlr_fitness, pop.melhor()); //printa aqui o melhor encontrado até agora não o melhor do momento
+            if (conv != NULL){
+                fprintf(conv, "%s;%d;%.2f\n", config, geracao, melhor_atual.vlr_fitness);
+            }
+            //printf("geracao %d - melhor: %f - media: %f\n", geracao, pop.melhor(), pop.media());
+        }
+
     }
     crono.stop();
     printf("\ntempo total: %s\n", crono.getTimeStr().c_str());
     printf("total de geracoes executadas: %d\n", geracao);
-    printf("\nresultado final - melhor: %f\n", pop.melhor());
+    printf("\nresultado final - melhor: %f\n", melhor_atual.vlr_fitness); //aterado para mostrar o vlr do melhor de todas as gerações
     
     // printf("=== PAI (indice %d) ===\n", pai);
     // pop.individuos[pai].print();
@@ -67,5 +107,21 @@ int main(int argc, char** argv){
     // printf("=== FILHO ===\n");
     // filho.print();
     
+
+    if (conv != NULL){
+        fclose(conv);
+    }
+
+    // FILE* csv = fopen("resultados.csv", "a"); //"a" = adiciona no final sem apagar o que já existe
+    // if (csv != NULL){
+    //     fprintf(csv, "%s;%u;%d;%.2f;%.2f;%d;%d;%.2f;%.2f;%.0f;%.0f;%.0f\n",
+    //             arquivo.c_str(), seed, geracao, crono.getTime(),
+    //             melhor_atual.vlr_fitness, geracao_melhor, melhor_atual.problemas,
+    //             melhor_atual.s1, melhor_atual.s2,
+    //             melhor_atual.h2, melhor_atual.h3, melhor_atual.h4);
+    //     fclose(csv);
+    // }
+
+
     return 0;
 }

@@ -216,6 +216,16 @@ struct Populacao{ //classe população - ponteiro apontando para a instância e 
         }
     }
 
+	int melhorIndice(){ //retorna o índice do melho indivíduo
+		int idx = 0;
+		for(int i=1; i < individuos.size(); i++){
+			if (individuos[i].vlr_fitness < individuos[idx].vlr_fitness){
+				idx = i;
+			}
+		}
+		return idx;
+	}
+
     double melhor(){ //faz o cálculo do melhor valor das solucoes da população
         double melhor = individuos[0].vlr_fitness;
         double vlr_atual = 0;
