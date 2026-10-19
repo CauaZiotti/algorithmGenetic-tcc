@@ -189,18 +189,42 @@ struct Solucao{
         
 	}
 
+	//MUTAÇÃO 1
+	// void mutacao(double taxa){
+	// 	for(int n = 0; n < inst->nurses; n++){
+	// 		for(int d = 0; d < inst->days; d++){
+	// 			double sorteio = (double)rand() / RAND_MAX; //normaliza o valor para 0-1 (1 = 100%)
+
+	// 			if(sorteio < taxa){
+	// 				schedule[n][d] = rand() % inst->shifts; //aplica a mutação aleatoriamente
+	// 			}
+	// 		}
+	// 	}
+	// 	fitness();
+	// }
 
 	void mutacao(double taxa){
-		for(int n = 0; n < inst->nurses; n++){
-			for(int d = 0; d < inst->days; d++){
-				double sorteio = (double)rand() / RAND_MAX; //normaliza o valor para 0-1 (1 = 100%)
+		//verifica se o filho vai sofrer mutação
+		double sorteio = (double)rand() / RAND_MAX;
 
-				if(sorteio < taxa){
-					schedule[n][d] = rand() % inst->shifts; //aplica a mutação aleatoriamente
-				}
-			}
+		if (sorteio >= taxa){
+			return; //não sofre mutação
 		}
-		fitness();
+
+		//pega o enfermeiro
+		int n = rand() % inst->nurses;
+		//pega o dia
+		int d = rand() % inst->days;
+
+		//sorteia novo turno != do atual
+		int atual = schedule[n][d];
+		int novo;
+		do{
+			novo = rand() % inst->shifts;
+		}while(novo == atual);
+		
+		schedule[n][d] = novo; //aplica a mutação nessa cédula
+		fitness(); //calcula novamente o fitness
 	}
 
 };
@@ -268,20 +292,50 @@ struct Populacao{ //classe população - ponteiro apontando para a instância e 
 
 
 	Solucao cruzamento(int pai, int mae){
-		Solucao filho(inst);
-
-		int corte = inst->days / 2;//pega metade do mes pra cada ou 1 + rand() % (inst->days - 1); //sorteia de forma aleatória um dia para realizar o corte, garantindo que ao menos 1 coluna seja pega do pai ou mãe
+		Solucao filho = individuos[pai]; //vai começar como uma cópia do pai para evitar fazer todos os cálculos
 		
-		for(int n = 0; n < inst->nurses; n++){ //linha
-			for(int d = 0; d < inst->days; d++){ //coluna
-				if(d < corte) //daria pra definir um dia fixo ex: 15
-					filho.schedule[n][d] = individuos[pai].schedule[n][d];
-				else
-					filho.schedule[n][d] = individuos[mae].schedule[n][d];
+		//int corte = inst->days / 2; //essa forma corta exatamente na metade da escala
+		int corte = 1 + rand() % (inst->days - 1); //corte aleatório entre 1 e days-1
+
+		for(int n = 0; n < inst->nurses; n++){ //cada enfermeiro
+			for(int d = corte; d < inst->days; d++){ //só os dias depois do corte
+				filho.schedule[n][d] = individuos[mae].schedule[n][d];
 			}
 		}
 		filho.fitness();
 		return filho;
+	}
+
+	vector<Solucao> cruzamento_dois_pontos(int pai, int mae){
+		Solucao filho1 = individuos[mae]; //começa como cópia da mãe
+		Solucao filho2 = individuos[pai]; //cópia do pai
+
+		//sorteando 2 cortes diferentes entre 1 e days-1
+		int corte1 = 1 + rand() % (inst->days - 1);
+		int corte2;
+		do{
+			corte2 = 1 + rand() % (inst->days - 1);
+		}while(corte2 == corte1);
+
+		if(corte1 > corte2){ //garante que corte1 < corte2
+			int aux = corte1;
+			corte1 = corte2;
+			corte2 = aux;
+		}
+
+		for(int n = 0; n < inst->nurses; n++){
+			for(int d = corte1; d < corte2; d++){
+				filho1.schedule[n][d] = individuos[pai].schedule[n][d]; //pega os dias do meio do pai
+				filho2.schedule[n][d] = individuos[mae].schedule[n][d]; //pega os dias do meio do mae
+			}
+		}
+		filho1.fitness();
+		filho2.fitness();
+
+		vector<Solucao> filhos; //guarda os 2 para devolvê-los juntos
+		filhos.push_back(filho1);
+		filhos.push_back(filho2);
+		return filhos;
 	}
 
 };

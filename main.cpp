@@ -1,12 +1,13 @@
 //compilar -> g++ -std=c++11 -O3 main.cpp Crono.cpp -o teste.exe
 //rodar -> .\teste.exe
+//rodar todas inst -> powershell -ExecutionPolicy Bypass -File .\rodar.ps1
 #include <iostream>
 #include "instancia.h"
 #include "solucao.h"
 #include "Crono.h"
 
-#define TAMANHO_POPULACAO 400
-#define TAXA_MUTACAO 0.05
+#define TAMANHO_POPULACAO 50
+#define TAXA_MUTACAO 0.5
 #define NUM_GERACOES 10 //não utilizado
 #define TEMPO_LIMITE 300 //em segundos
 
@@ -15,10 +16,10 @@ int main(int argc, char** argv){
     printf("seed usada: %u\n", seed);
     srand(seed);
 
-    string arquivo = (argc > 1) ? argv[1] : "instancias/494.nsp";
+    string arquivo = (argc > 1) ? argv[1] : "instancias/418.nsp";
 
     char config[32]; //nome da config pop + mut -> coluna nova
-    sprintf(config, "p%d_m%.3f", TAMANHO_POPULACAO, TAXA_MUTACAO); //ex 'p50_m0.001'
+    sprintf(config, "p%d_m%g", TAMANHO_POPULACAO, TAXA_MUTACAO); //ex 'p50_m0.001'
 
     Instancia inst;
     inst.ler(arquivo);
@@ -42,9 +43,9 @@ int main(int argc, char** argv){
     FILE* conv = fopen("convergencia.csv", "a"); //curva de convergência (melhor a cada 100 gerações)
     if (conv != NULL){
         if (arquivo_novo){
-            fprintf(conv, "config;geracao;melhor\n"); //cabeçalho só na primeira vez
+            fprintf(conv, "inst;geracao;melhor\n"); //cabeçalho só na primeira vez
         }
-        fprintf(conv, "%s;%d;%.2f\n", config, 0, melhor_atual.vlr_fitness); //ponto inicial
+        fprintf(conv, "%s;%d;%.2f\n", arquivo.c_str(), 0, melhor_atual.vlr_fitness); //ponto inicial
     }
 
     while(crono.getTime() < TEMPO_LIMITE){
@@ -65,13 +66,19 @@ int main(int argc, char** argv){
             // printf("fitness pai: %f\n", pop.individuos[pai].vlr_fitness);
             // printf("fitness mae: %f\n", pop.individuos[mae].vlr_fitness);
 
-            Solucao filho = pop.cruzamento(pai, mae);
+            //Solucao filho = pop.cruzamento(pai, mae);
             // printf("fitness filho: %f\n", filho.vlr_fitness);
+            
+            vector<Solucao> filhos = pop.cruzamento_dois_pontos(pai, mae);
 
-            filho.mutacao(TAXA_MUTACAO);
-            //printf("fitness filho apos mutacao: %f\n", filho.vlr_fitness);
 
-            nova_pop.individuos.push_back(filho);
+            for (int f = 0; f < (int)filhos.size(); f++){
+                if((int)nova_pop.individuos.size() >= TAMANHO_POPULACAO){ //verifica se a pop está completa
+                    break; //pop cheia 
+                }
+                filhos[f].mutacao(TAXA_MUTACAO); //cada filho sofre a sua mutacao
+                nova_pop.individuos.push_back(filhos[f]);
+            }
 
         }
         pop = nova_pop; //sobrescreve a populacao old pela new
@@ -87,7 +94,7 @@ int main(int argc, char** argv){
         if (geracao % 100 == 0){ 
             printf("%d, %f, %f\n", geracao, melhor_atual.vlr_fitness, pop.melhor()); //printa aqui o melhor encontrado até agora não o melhor do momento
             if (conv != NULL){
-                fprintf(conv, "%s;%d;%.2f\n", config, geracao, melhor_atual.vlr_fitness);
+                fprintf(conv, "%s;%d;%.2f\n", arquivo.c_str(), geracao, melhor_atual.vlr_fitness);
             }
             //printf("geracao %d - melhor: %f - media: %f\n", geracao, pop.melhor(), pop.media());
         }

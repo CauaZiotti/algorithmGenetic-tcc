@@ -3,6 +3,6 @@
 instancias/
 util/
 graficos/
-testes_todasInst/
+testes_*/
 rodar.ps1
 *.csv
