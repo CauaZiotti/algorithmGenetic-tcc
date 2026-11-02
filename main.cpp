@@ -5,9 +5,11 @@
 #include "instancia.h"
 #include "solucao.h"
 #include "Crono.h"
+#include <cmath>
 
 #define TAMANHO_POPULACAO 50
 #define TAXA_MUTACAO 0.5
+#define TAXA_ELITISMO 0.05 //(0.1 = 10%, 0.05 = 5%)
 #define NUM_GERACOES 10 //não utilizado
 #define TEMPO_LIMITE 300 //em segundos
 
@@ -25,6 +27,11 @@ int main(int argc, char** argv){
     inst.ler(arquivo);
 
     Populacao pop(&inst, TAMANHO_POPULACAO);
+
+    int tamanho_elite = (int)ceil(TAMANHO_POPULACAO * TAXA_ELITISMO - 1e-9);
+    if (tamanho_elite < 1){
+        tamanho_elite = 1;
+    }
 
     Solucao melhor_atual = pop.individuos[pop.melhorIndice()]; //estou pegando o melhor indivíduo da pop atual para começar
 
@@ -52,7 +59,11 @@ int main(int argc, char** argv){
         Populacao nova_pop(&inst, 0);
 
         //aplicando o elitismo -> melhor da pop vai ir direto pra prox
-        nova_pop.individuos.push_back(pop.individuos[pop.melhorIndice()]);
+        //nova_pop.individuos.push_back(pop.individuos[pop.melhorIndice()]);
+        vector<int> elite = pop.melhoresIndices(tamanho_elite);
+        for(int e = 0; e < (int)elite.size(); e++){
+            nova_pop.individuos.push_back(pop.individuos[elite[e]]); //cópia sem cruzamento e mutação
+        }
 
         while((int)nova_pop.individuos.size() < TAMANHO_POPULACAO){
             for (int i=0; i<pop.individuos.size(); i++){

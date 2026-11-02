@@ -6,6 +6,7 @@
 #include <iostream>
 #include <vector>
 #include <cstdlib>
+#include <algorithm>
 
 #include "instancia.h"
 
@@ -249,6 +250,28 @@ struct Populacao{ //classe população - ponteiro apontando para a instância e 
 		}
 		return idx;
 	}
+
+	vector<int> melhoresIndices(int k){ //retorna os indíces dos k melhores indivíduos do melhor pro pior
+		vector<int> indices;
+
+		for(int i = 0; i < (int)individuos.size(); i++){
+			indices.push_back(i); 
+		}
+
+		if(k > (int)indices.size()){ //valida pra não pegar mais do que o total
+			k = indices.size();
+		}
+
+		//colocamos na lista o indice com o menor fitness pro com maior
+		partial_sort(indices.begin(), indices.begin() + k, indices.end(), [this](int a, int b){
+			return individuos[a].vlr_fitness < individuos[b].vlr_fitness;
+		});
+
+		indices.resize(k);
+		return indices;
+	}
+
+
 
     double melhor(){ //faz o cálculo do melhor valor das solucoes da população
         double melhor = individuos[0].vlr_fitness;
