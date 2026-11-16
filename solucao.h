@@ -300,17 +300,29 @@ struct Populacao{ //classe população - ponteiro apontando para a instância e 
         return vlr_media;
     }
 
-	int torneio(int k){ 
-		int melhor_idx = rand() % individuos.size();
+	int torneio(){ 
+		int a = rand() % individuos.size();
+		int b = rand() % individuos.size();
 
-		for(int i = 1; i < k; i++){
-			int idx = rand() % individuos.size();
-
-			if(individuos[idx].vlr_fitness < individuos[melhor_idx].vlr_fitness){
-				melhor_idx = idx;
-			}
+		while (a == b){
+			b = rand() % individuos.size();
 		}
-		return melhor_idx;
+
+		if(individuos[b].vlr_fitness < individuos[a].vlr_fitness){
+			return b;
+		}
+
+		if(individuos[b].vlr_fitness > individuos[a].vlr_fitness){
+			return a;
+		}
+
+		int r = rand() % 2;
+
+		if (r == 0){
+			return a;
+		}else{
+			return b;
+		}
 	}
 
 

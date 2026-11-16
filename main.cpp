@@ -7,9 +7,9 @@
 #include "Crono.h"
 #include <cmath>
 
-#define TAMANHO_POPULACAO 50
-#define TAXA_MUTACAO 0.5
-#define TAXA_ELITISMO 0.05 //(0.1 = 10%, 0.05 = 5%)
+#define TAMANHO_POPULACAO 100
+#define TAXA_MUTACAO 0.05
+#define TAXA_ELITISMO 0.01 //(0.1 = 10%, 0.05 = 5%)
 #define NUM_GERACOES 10 //não utilizado
 #define TEMPO_LIMITE 300 //em segundos
 
@@ -18,7 +18,7 @@ int main(int argc, char** argv){
     printf("seed usada: %u\n", seed);
     srand(seed);
 
-    string arquivo = (argc > 1) ? argv[1] : "instancias/418.nsp";
+    string arquivo = (argc > 1) ? argv[1] : "instancias/138.nsp";
 
     char config[32]; //nome da config pop + mut -> coluna nova
     sprintf(config, "p%d_m%g", TAMANHO_POPULACAO, TAXA_MUTACAO); //ex 'p50_m0.001'
@@ -28,7 +28,7 @@ int main(int argc, char** argv){
 
     Populacao pop(&inst, TAMANHO_POPULACAO);
 
-    int tamanho_elite = (int)ceil(TAMANHO_POPULACAO * TAXA_ELITISMO - 1e-9);
+    int tamanho_elite = (int)ceil(TAMANHO_POPULACAO * TAXA_ELITISMO);
     if (tamanho_elite < 1){
         tamanho_elite = 1;
     }
@@ -66,14 +66,14 @@ int main(int argc, char** argv){
         }
 
         while((int)nova_pop.individuos.size() < TAMANHO_POPULACAO){
-            for (int i=0; i<pop.individuos.size(); i++){
-                //printf("individuo %d - fitness: %f\n", i, pop.individuos[i].vlr_fitness);
-            }
+            // for (int i=0; i<pop.individuos.size(); i++){
+            //     //printf("individuo %d - fitness: %f\n", i, pop.individuos[i].vlr_fitness);
+            // }
             // printf("melhor: %f\n", pop.melhor());
             // printf("media: %f\n", pop.media());
 
-            int pai = pop.torneio(2); //2 é a quantidade de indivíduos que quero comparar para selecionar
-            int mae = pop.torneio(2);
+            int pai = pop.torneio(); //2 é a quantidade de indivíduos que quero comparar para selecionar
+            int mae = pop.torneio();
             // printf("fitness pai: %f\n", pop.individuos[pai].vlr_fitness);
             // printf("fitness mae: %f\n", pop.individuos[mae].vlr_fitness);
 
