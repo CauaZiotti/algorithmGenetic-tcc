@@ -55,7 +55,7 @@ struct Instancia {
                     preference[n][d].push_back(s1);
                     preference[n][d].push_back(s2);
                     preference[n][d].push_back(s3);
-                    preference[n][d].push_back(s4);  // pq estava sendo usado s3 aqui? erro? 
+                    preference[n][d].push_back(s4); 
 
                     //printf("%d %d %d  %d ",preference[n][d][0], preference[n][d][1],preference[n][d][2],preference[n][d][3]);
                 }

@@ -108,17 +108,17 @@ struct Solucao{
         // restrição s2
        s2 = 0;
 
-       for(int d=0; d < inst->days; d++){  // perecorrendo os dias
+       for(int d=0; d < inst->days; d++){  // percorrendo os dias
         	for (int s=0; s< inst->shifts; s++){ //percorrendo os turnos
         		int cont = 0;					
-        		// contando o numero de infermeiros do turno S
+        		// contando o numero de enfermeiros do turno S
         		for (int n = 0; n< inst->nurses; n++){
 	        		int shift = schedule[n][d];
 
 	        		if(shift == s)  
 	        			cont++;	        		  	
 	        	}
-	        	if(cont > inst->coverage[d][s]){    // verifica se é maior que a corbertura
+	        	if(cont > inst->coverage[d][s]){    // verifica se é maior que a cobertura
 	        		int custo = cont - inst->coverage[d][s];
 	        		s2 += custo*custo;   // valor quadratico
 	        	}	
@@ -132,17 +132,17 @@ struct Solucao{
 
 	    // Restrição H2
 	    h2 = 0;
-	    for(int d=0; d < inst->days; d++){  // perecorrendo os dias
+	    for(int d=0; d < inst->days; d++){  // percorrendo os dias
         	for (int s=0; s< inst->shifts; s++){ //percorrendo os turnos
         		int cont = 0;					
-        		// contando o numero de infermeiros do turno S
+        		// contando o numero de enfermeiros do turno S
         		for (int n = 0; n< inst->nurses; n++){
 	        		int shift = schedule[n][d];
 
 	        		if(shift == s)
 	        			cont++;	        		  	
 	        	}
-	        	if(cont < inst->coverage[d][s]){    // verifica se é maior que a corbertura
+	        	if(cont < inst->coverage[d][s]){    // verifica se é menor que a cobertura
 	        		int custo = inst->coverage[d][s] - cont ;
 	        		h2 += custo*custo;   // valor quadratico
 	        	}	
@@ -189,20 +189,6 @@ struct Solucao{
 	    vlr_fitness =  s1*PI + s2*LAMBDA + (h2+ h3+ h4)*THETA; 
         
 	}
-
-	//MUTAÇÃO 1
-	// void mutacao(double taxa){
-	// 	for(int n = 0; n < inst->nurses; n++){
-	// 		for(int d = 0; d < inst->days; d++){
-	// 			double sorteio = (double)rand() / RAND_MAX; //normaliza o valor para 0-1 (1 = 100%)
-
-	// 			if(sorteio < taxa){
-	// 				schedule[n][d] = rand() % inst->shifts; //aplica a mutação aleatoriamente
-	// 			}
-	// 		}
-	// 	}
-	// 	fitness();
-	// }
 
 	void mutacao(double taxa){
 		//verifica se o filho vai sofrer mutação
@@ -323,22 +309,6 @@ struct Populacao{ //classe população - ponteiro apontando para a instância e 
 		}else{
 			return b;
 		}
-	}
-
-
-	Solucao cruzamento(int pai, int mae){
-		Solucao filho = individuos[pai]; //vai começar como uma cópia do pai para evitar fazer todos os cálculos
-		
-		//int corte = inst->days / 2; //essa forma corta exatamente na metade da escala
-		int corte = 1 + rand() % (inst->days - 1); //corte aleatório entre 1 e days-1
-
-		for(int n = 0; n < inst->nurses; n++){ //cada enfermeiro
-			for(int d = corte; d < inst->days; d++){ //só os dias depois do corte
-				filho.schedule[n][d] = individuos[mae].schedule[n][d];
-			}
-		}
-		filho.fitness();
-		return filho;
 	}
 
 	vector<Solucao> cruzamento_dois_pontos(int pai, int mae){
